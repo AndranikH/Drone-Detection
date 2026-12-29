@@ -12,6 +12,7 @@ A ground-based, multi-sensor drone detection project built on an ESP32-S3. The g
 - [x] External antenna test (large RSSI gain with antenna attached)
 - [x] Range test (RSSI vs. distance)
 - [x] working mic test
+- [x] Goertzel tone test 500HZ vs 800HZ
 - [ ] BLE scan
 - [ ] WiFi promiscuous mode / packet capture
 - [ ] Remote ID parsing
