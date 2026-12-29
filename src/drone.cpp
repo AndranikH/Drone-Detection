@@ -1,126 +1,52 @@
-#include <WiFi.h>
 #include <Arduino.h>
-#include "FS.h"
-#include <LittleFS.h>
-#include "config.h" 
-const char* const TARGET_SSID = CONF_TARGET;
-const char* FILE_PATH = "/distanceLog.csv"; 
-int distance;
-int sumRSSI = 0;
-int counter = 0;
-bool csvExists(){
-  File f = LittleFS.open(FILE_PATH, "r");
-  if(f && f.size() > 0){
-    f.close();
-    return true;
-  }
-  f.close();
-  return false;
-}
-void writeCsvHeader(){
- 
-    File f = LittleFS.open(FILE_PATH, "w"); //will overwrite everything, so its fired only once
-    if(f) {
-      f.printf("Distance,Average_RSSI,Sample\n");
-      f.close();
-  }
-  
-}
+#include <ESP_I2S.h>
 
-int askDistance(){
-  Serial.printf("Distance: \n");
-  while(Serial.available() == 0){
-    delay(10);
-  }
-  distance = Serial.parseInt();
-  Serial.printf("Distance set to:  %d\n", distance);
-  return distance;
-}
+I2SClass i2s;
 
-void writeRow(int distance, float avg, int sampleSize){
-  File f = LittleFS.open(FILE_PATH, "a");
-  // "Distance, Average RSSI, Sample"
-  if(f){
-    f.printf("%d,%.2f,%d\n" , distance, avg, sampleSize);
-    f.close();
-  }else{
-    Serial.println("Failed to Log Row");
-  }
-  
-  
-}
-void dumpCSV(){
-  File f = LittleFS.open(FILE_PATH, "r");
-  if(f && f.size() > 0){
-  while(f.available()){
-    Serial.write(f.read());
-     
-  }
- f.close();
-}
-}
+const int I2S_BCLK = 4;
+const int I2S_WS   = 5;
+const int I2S_DIN  = 6;
 
-void setup()
-{
-
+void setup() {
   Serial.begin(115200);
   delay(2000);
-  
-  WiFi.mode(WIFI_STA);
-  WiFi.disconnect();
-  Serial.println("NEW CODE v3");
 
-  if(!LittleFS.begin(true)){
-    Serial.println("Failed to mount LittleFS");
-    while(1){
-      delay(10);
-    }
+  i2s.setPins(I2S_BCLK, I2S_WS, -1, I2S_DIN);
+  if (!i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_32BIT,
+                 I2S_SLOT_MODE_MONO, I2S_STD_SLOT_LEFT)) {
+    Serial.println("Failed to initialize I2S!");
+    while (1) delay(100);
   }
- 
-  if(!csvExists()){
-  writeCsvHeader(); 
-  }
-  
-  //ask user for distance
-  askDistance();
+  Serial.println("I2S started");
 }
 
-
-
-void loop()
-{
-
-  // TODO 1: scan with WiFi.scanNetworks()
-  // TODO 2: loop through results, find the one whose SSID matches TARGET
-  // TODO 3: print its RSSI with WiFi.RSSI(i)
-  // TODO 4 (after it works): keep a running sum of 20 readings and print the average
- if(Serial.available() && Serial.read() == 'd'){
-  dumpCSV();
- }
-  
-  int n = WiFi.scanNetworks();
- 
-  Serial.printf("number of networks found: %d\n", n);
-
-  for (int i = 0; i < n; i++)
-  {
-    if (WiFi.SSID(i) == TARGET_SSID)
-    {
-      Serial.printf("Found target network %s with RSSI %d\n", TARGET_SSID, (int)WiFi.RSSI(i));
-      sumRSSI += WiFi.RSSI(i);
-      counter++;
-      if (counter == 20)
-      {
-        float avgRSSI = sumRSSI / 20.0;
-        Serial.printf("Average RSSI for %s is %.2f\n", TARGET_SSID, avgRSSI);
-        writeRow(distance, avgRSSI, counter);
-        Serial.printf("-------ROW LOGGED-------\n");
-        sumRSSI = 0;
-        counter = 0;
-      }
-    }
-     
+void loop() {
+  int32_t buf[256];
+  size_t got = i2s.readBytes((char*)buf, sizeof(buf));
+  int n = got / sizeof(int32_t);
+  if (n == 0) {
+    Serial.println("no data from I2S");
+    delay(250);
+    return;
   }
-  WiFi.scanDelete();
-  delay(500);
+
+  static float avg = 0;
+  static bool primed = false;
+
+  float mn = 1e9f, mx = -1e9f;
+  for (int i = 0; i < n; i++) {
+    float s = buf[i] >> 14;
+    if (!primed) { avg = s; primed = true; }   // start at first sample, not 0
+    avg += (s - avg) / 256.0f;                 // slow-moving DC estimate
+    float x = s - avg;                         // sound only, centered on 0
+    if (x < mn) mn = x;
+    if (x > mx) mx = x;
+  }
+
+  static unsigned long last = 0;
+  if (millis() - last >= 250) {
+    last = millis();
+    Serial.printf("dc %.0f  min %.0f  max %.0f  p2p %.0f\n",
+                  avg, mn, mx, mx - mn);
+  }
 }
