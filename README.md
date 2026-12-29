@@ -11,6 +11,7 @@ A ground-based, multi-sensor drone detection project built on an ESP32-S3. The g
 - [x] WiFi scan and RSSI averaging
 - [x] External antenna test (large RSSI gain with antenna attached)
 - [x] Range test (RSSI vs. distance)
+- [x] working mic test
 - [ ] BLE scan
 - [ ] WiFi promiscuous mode / packet capture
 - [ ] Remote ID parsing
@@ -69,6 +70,7 @@ Averaged RSSI to a known router (20 readings) with the antenna attached vs. deta
 
 ### Board
 - [Lonely Binary: ESP32-S3 guide](https://learn.lonelybinary.com/esp32/chips/s3): specs, pin notes, board settings for Arduino, MicroPython, and PlatformIO, and the common S3 gotchas (native USB port, CDC On Boot, octal PSRAM pins, ADC2 and WiFi). Its guide list also covers I2S audio, BLE, ESP-NOW, and dual-core tasks, which map onto the next steps here.
+-[Lonel Binary: ESP32-S3 3D pinout diagram](https://learn.lonelybinary.com/3d/esp32-s3): 3D version, very helpful for visualising pinouts in breadboard stage/PCB creation
 
 ### Tools and further reading
 - [PlatformIO docs](https://docs.platformio.org/): `platformio.ini` options and CLI.
