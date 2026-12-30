@@ -72,7 +72,9 @@ Averaged RSSI to a known router (20 readings) with the antenna attached vs. deta
 ### Board
 - [Lonely Binary: ESP32-S3 guide](https://learn.lonelybinary.com/esp32/chips/s3): specs, pin notes, board settings for Arduino, MicroPython, and PlatformIO, and the common S3 gotchas (native USB port, CDC On Boot, octal PSRAM pins, ADC2 and WiFi). Its guide list also covers I2S audio, BLE, ESP-NOW, and dual-core tasks, which map onto the next steps here.
   
--[Lonely Binary: ESP32-S3 3D pinout diagram](https://learn.lonelybinary.com/3d/esp32-s3): 3D version, very helpful for visualising pinouts in breadboard stage/PCB creation
+- [Lonely Binary: ESP32-S3 3D pinout diagram](https://learn.lonelybinary.com/3d/esp32-s3): 3D version, very helpful for visualising pinouts in breadboard stage/PCB creation
+
+- [Adafruit I2S MEMS Microphone Breakout - SPH0645LM4H](https://learn.adafruit.com/adafruit-i2s-mems-microphone-breakout): Acoustic sensor specs 
 
 ### Tools and further reading
 - [PlatformIO docs](https://docs.platformio.org/): `platformio.ini` options and CLI.
